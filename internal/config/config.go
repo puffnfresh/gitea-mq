@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -18,6 +19,7 @@ type Config struct {
 	ListenAddr        string
 	WebhookPath       string
 	ExternalURL       string // required: external URL for webhook auto-setup (GITEA_MQ_EXTERNAL_URL)
+	BasePath          string // path component of ExternalURL, e.g. "/gitea-mq" (empty if at root)
 	PollInterval      time.Duration
 	CheckTimeout      time.Duration
 	RequiredChecks    []string
@@ -93,6 +95,13 @@ func Load() (*Config, error) {
 		missing = append(missing, "GITEA_MQ_EXTERNAL_URL")
 	}
 	cfg.ExternalURL = strings.TrimRight(cfg.ExternalURL, "/")
+
+	// Derive base path from ExternalURL for subpath-hosted deployments.
+	if cfg.ExternalURL != "" {
+		if u, err := url.Parse(cfg.ExternalURL); err == nil {
+			cfg.BasePath = strings.TrimRight(u.Path, "/")
+		}
+	}
 
 	if len(missing) > 0 {
 		return nil, fmt.Errorf("missing required environment variables: %s", strings.Join(missing, ", "))

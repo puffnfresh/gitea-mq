@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="refresh" content="{{.RefreshInterval}}">
     <title>{{.Owner}}/{{.Name}} – gitea-mq</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="{{.BasePath}}/static/style.css">
 </head>
 <body>
-    <nav class="breadcrumb"><a href="/">gitea-mq</a> › {{.Owner}}/{{.Name}}</nav>
+    <nav class="breadcrumb"><a href="{{.BasePath}}/">gitea-mq</a> › {{.Owner}}/{{.Name}}</nav>
     <h1>🚦 {{.Owner}}/{{.Name}}</h1>
     <p class="subtitle">Merge Queue</p>
 
@@ -27,7 +27,7 @@
                 {{range $i, $e := .Entries}}
                 <tr>
                     <td>{{inc $i}}</td>
-                    <td><a href="/repo/{{$.Owner}}/{{$.Name}}/pr/{{$e.PrNumber}}">PR #{{$e.PrNumber}}</a></td>
+                    <td><a href="{{$.BasePath}}/repo/{{$.Owner}}/{{$.Name}}/pr/{{$e.PrNumber}}">PR #{{$e.PrNumber}}</a></td>
                     <td>{{$e.TargetBranch}}</td>
                     <td><span class="state state-{{$e.State}}">{{$e.State}}</span></td>
                 </tr>

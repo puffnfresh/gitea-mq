@@ -95,6 +95,7 @@ type RepoOverview struct {
 
 // OverviewData is the template data for the overview page.
 type OverviewData struct {
+	BasePath        string // URL path prefix, e.g. "/gitea-mq"
 	Repos           []RepoOverview
 	RefreshInterval int // seconds
 }
@@ -108,6 +109,7 @@ type RepoDetailEntry struct {
 
 // RepoDetailData is the template data for the repo detail page.
 type RepoDetailData struct {
+	BasePath        string // URL path prefix, e.g. "/gitea-mq"
 	Owner           string
 	Name            string
 	Entries         []RepoDetailEntry
@@ -116,6 +118,7 @@ type RepoDetailData struct {
 
 // PRDetailData is the template data for the PR detail page.
 type PRDetailData struct {
+	BasePath        string // URL path prefix, e.g. "/gitea-mq"
 	Owner           string
 	Name            string
 	PrNumber        int64
@@ -145,6 +148,7 @@ type Deps struct {
 	Gitea           gitea.Client
 	FallbackChecks  []string // from GITEA_MQ_REQUIRED_CHECKS
 	RefreshInterval int      // seconds
+	BasePath        string   // URL path prefix, e.g. "/gitea-mq"
 }
 
 // NewMux creates an http.ServeMux with the dashboard routes registered.
@@ -179,6 +183,7 @@ func overviewHandler(deps *Deps) http.HandlerFunc {
 
 		ctx := r.Context()
 		data := OverviewData{
+			BasePath:        deps.BasePath,
 			RefreshInterval: deps.RefreshInterval,
 		}
 
@@ -277,6 +282,7 @@ func serveRepoDetail(w http.ResponseWriter, r *http.Request, deps *Deps, owner, 
 	}
 
 	data := RepoDetailData{
+		BasePath:        deps.BasePath,
 		Owner:           owner,
 		Name:            name,
 		RefreshInterval: deps.RefreshInterval,
@@ -321,6 +327,7 @@ func servePRDetail(w http.ResponseWriter, r *http.Request, deps *Deps, owner, na
 	}
 
 	data := PRDetailData{
+		BasePath:        deps.BasePath,
 		Owner:           owner,
 		Name:            name,
 		PrNumber:        prNumber,

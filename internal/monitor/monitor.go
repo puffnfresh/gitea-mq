@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jogman/gitea-mq/internal/gitea"
@@ -13,6 +15,27 @@ import (
 	"github.com/jogman/gitea-mq/internal/queue"
 	"github.com/jogman/gitea-mq/internal/store/pg"
 )
+
+// Glob to regex matcher, like what Gitea does:
+// https://github.com/go-gitea/gitea/blob/de478c4b6f14a5cd745dc8234f55be859b444de1/modules/glob/glob.go
+// Except this only handles common * and ? characters
+// because other patterns are unlikely.
+func globMatch(pattern, name string) bool {
+	var re strings.Builder
+	re.WriteString("^")
+	for _, r := range pattern {
+		switch r {
+		case '*':
+			re.WriteString(".*")
+		case '?':
+			re.WriteByte('.')
+		default:
+			re.WriteString(regexp.QuoteMeta(string(r)))
+		}
+	}
+	re.WriteString("$")
+	return regexp.MustCompile(re.String()).MatchString(name)
+}
 
 // Deps holds the dependencies the monitor needs.
 type Deps struct {
@@ -98,22 +121,36 @@ func EvaluateChecks(statuses []pg.CheckStatus, requiredChecks []string) (CheckRe
 	}
 
 	for _, req := range requiredChecks {
-		cs, ok := statusMap[req]
-		if !ok {
+		matches := []pg.CheckStatus{}
+		if !strings.ContainsAny(req, "*?") {
+			if cs, ok := statusMap[req]; ok {
+				matches = []pg.CheckStatus{cs}
+			}
+		} else {
+			for _, s := range statuses {
+				if globMatch(req, s.Context) {
+					matches = append(matches, s)
+				}
+			}
+		}
+
+		if len(matches) == 0 {
 			return CheckWaiting, "", "" // Not yet reported.
 		}
 
-		switch cs.State {
-		case pg.CheckStateFailure, pg.CheckStateError:
-			return CheckFailure, req, cs.TargetUrl
-		case pg.CheckStatePending:
-			return CheckWaiting, "", ""
-		case pg.CheckStateSuccess:
-			continue
-		default:
-			// Unknown state (e.g. empty string from deserialization bug) —
-			// treat as waiting rather than silently passing.
-			return CheckWaiting, "", ""
+		for _, cs := range matches {
+			switch cs.State {
+			case pg.CheckStateFailure, pg.CheckStateError:
+				return CheckFailure, cs.Context, cs.TargetUrl
+			case pg.CheckStatePending:
+				return CheckWaiting, "", ""
+			case pg.CheckStateSuccess:
+				continue
+			default:
+				// Unknown state (e.g. empty string from deserialization bug) —
+				// treat as waiting rather than silently passing.
+				return CheckWaiting, "", ""
+			}
 		}
 	}
 
